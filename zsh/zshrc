@@ -1,0 +1,71 @@
+# .zshrc configured to toggle between Starship and Powerlevel10k
+
+# Choose your initial prompt by setting PROMPT_TYPE to "p10k" or "starship"
+PROMPT_TYPE="starship"
+
+# --- Powerlevel10k Instant Prompt ---
+# Only load if p10k is the chosen prompt
+if [[ "$PROMPT_TYPE" == "p10k" ]]; then
+  if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+    source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+  fi
+fi
+
+# Path to your Oh My Zsh installation.
+export ZSH="$HOME/.oh-my-zsh"
+
+# Theme Logic
+if [[ "$PROMPT_TYPE" == "p10k" ]]; then
+  ZSH_THEME="powerlevel10k/powerlevel10k"
+else
+  ZSH_THEME="" # Leave empty for Starship
+fi
+
+# Plugins
+plugins=(git)
+
+# Source Oh My Zsh if it exists
+if [ -f "$ZSH/oh-my-zsh.sh" ]; then
+    source "$ZSH/oh-my-zsh.sh"
+else
+    echo "Warning: Oh My Zsh not found at $ZSH. Please run scripts/setup.sh"
+fi
+
+# User configuration
+export PATH=$HOME/.local/bin:/opt/homebrew/bin:$PATH
+
+# --- Prompt Initialization ---
+if [[ "$PROMPT_TYPE" == "p10k" ]]; then
+  [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
+elif [[ "$PROMPT_TYPE" == "starship" ]]; then
+  if command -v starship &> /dev/null; then
+    eval "$(starship init zsh)"
+  fi
+fi
+
+# --- Quick Switch Commands ---
+function _switch_prompt() {
+  local type=$1
+  local target
+  if [[ -L "$HOME/.zshrc" ]]; then
+    target=$(readlink "$HOME/.zshrc")
+    # Handle relative paths from readlink
+    [[ "$target" != /* ]] && target="$(dirname "$HOME/.zshrc")/$target"
+  else
+    target="$HOME/.zshrc"
+  fi
+  
+  sed -i "" "s/^PROMPT_TYPE=.*/PROMPT_TYPE=\"$type\"/" "$target"
+  exec zsh
+}
+
+alias use-p10k='_switch_prompt p10k'
+alias use-starship='_switch_prompt starship'
+
+# NVM
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+
+# Autoload completions if not already handled
+autoload -U compinit; compinit
